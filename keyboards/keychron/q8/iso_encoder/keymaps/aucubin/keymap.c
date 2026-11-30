@@ -29,11 +29,6 @@ enum tap_dance {
     TD_MEDIA_PAUSE_HOME,
 };
 
-enum custom_keycodes {
-    MACRO_UMLAUT = SAFE_RANGE,
-    MACRO_ESZETT
-};
-
 tap_dance_action_t tap_dance_actions[] = {
     [TD_MEDIA_PAUSE_HOME] = ACTION_TAP_DANCE_DOUBLE(KC_HOME, KC_MEDIA_PLAY_PAUSE),
 };
@@ -57,10 +52,10 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         KC_LCTL, KC_LOPT,  KC_LCMD,           KC_SPC,           MO(_FN1), MO(_FN2),          KC_SPC,            KC_RCMD,            KC_LEFT, KC_DOWN, KC_RGHT),
 
     [_FN1] = LAYOUT_iso_70(
-        KC_GRV,  KC_BRID,  KC_BRIU,  KC_NO,   KC_NO,   RM_VALD, RM_VALU,  KC_MPRV,  KC_MPLY, KC_MNXT, KC_MUTE,  KC_VOLD,  KC_VOLU,  _______,          RM_TOGG,
-        RM_TOGG, RM_NEXT,  RM_VALU,  RM_HUEU, RM_SATU, RM_SPDU, _______,  _______,  _______, _______, _______,  _______,  _______,                    _______,
-        _______, RM_PREV,  RM_VALD,  RM_HUED, RM_SATD, RM_SPDD, _______,  _______,  _______, _______, _______,  _______,  _______,  _______,          _______,
-        _______, _______,  _______,  _______, _______, _______, _______,  MACRO_UMLAUT,  MACRO_ESZETT, _______, _______,  _______,  _______,  _______, _______,
+        KC_GRV,  KC_BRID,  KC_BRIU,  KC_NO,   KC_NO,   _______, _______,  KC_MPRV,  KC_MPLY, KC_MNXT, KC_MUTE,  KC_VOLD,  KC_VOLU,  _______,          _______,
+        _______, _______,  _______,  _______, _______, _______, _______,  _______,  _______, _______, _______,  _______,  _______,                    _______,
+        _______, _______,  _______,  _______, _______, _______, _______,  _______,  _______, _______, _______,  _______,  _______,  _______,          _______,
+        _______, _______,  _______,  _______, _______, _______, _______,  _______,  _______, _______, _______,  _______,  _______,  _______, _______,
         _______, _______,  _______,           _______,          _______,  _______,           _______,           _______,            _______, _______, _______),
 
     [_FN2] = LAYOUT_iso_70(
@@ -75,36 +70,31 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
     [MAC_QWERTY] = {ENCODER_CCW_CW(KC_VOLD, KC_VOLU)},
     [MAC_COLEMAK] = {ENCODER_CCW_CW(KC_VOLD, KC_VOLU)},
-    [_FN1]   = {ENCODER_CCW_CW(RM_VALD, RM_VALU)},
+    [_FN1]   = {ENCODER_CCW_CW(KC_TRNS, KC_TRNS)},
     [_FN2]   = {ENCODER_CCW_CW(RM_VALD, RM_VALU)},
 };
 #endif // ENCODER_MAP_ENABLE
 
+// OS-independent umlauts, same as the combos in zmk-config: with FN1 held,
+// A/O/U send ä/ö/ü (dead key `"` + letter) and S sends ß (RAlt+S). This works
+// for any base layer and relies on a US-international layout on the host.
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-    os_variant_t detected_os = detected_host_os();
-    switch(keycode) {
-        case MACRO_UMLAUT: {
-            if(record->event.pressed) {
-                if(detected_os == OS_LINUX || detected_os == OS_WINDOWS){
-                    SEND_STRING(SS_LSFT(SS_RALT("\"")));
-                }
-                else if(detected_os == OS_MACOS || detected_os == OS_IOS){
-                    SEND_STRING(SS_LALT("u"));
-                }
+    switch (keycode) {
+        case KC_A:
+        case KC_O:
+        case KC_U:
+            if (record->event.pressed && IS_LAYER_ON(_FN1)) {
+                tap_code16(S(KC_QUOT));
+                tap_code(keycode);
+                return false;
             }
             break;
-        }
-        case MACRO_ESZETT: {
-            if(record->event.pressed) {
-                if(detected_os == OS_LINUX || detected_os == OS_WINDOWS){
-                    SEND_STRING(SS_RALT("s"));
-                }
-                else if(detected_os == OS_MACOS || detected_os == OS_IOS){
-                    SEND_STRING(SS_LALT("s"));
-                }
+        case KC_S:
+            if (record->event.pressed && IS_LAYER_ON(_FN1)) {
+                tap_code16(RALT(KC_S));
+                return false;
             }
             break;
-        }
     }
     return true;
-};
+}
