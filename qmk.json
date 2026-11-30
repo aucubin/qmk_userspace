@@ -3,7 +3,6 @@
     "build_targets": [
         ["beekeeb/piantor", "aucubin"],
         ["crkbd/rev1", "aucubin"],
-        ["hazel/bad_wings_v2", "aucubin"],
         ["keychron/q8/iso_encoder", "aucubin"]
     ]
 }
